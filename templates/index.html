@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block page_title %}{{ _('首页') }}{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/chartjs-plugin-datalabels.min.js') }}"></script>
+<div class="dashboard">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <form id="dashboard-filter-form" class="form-inline">
+                <label for="line-select" class="me-2">{{ _('产线') }}:</label>
+                <select id="line-select" name="line" class="form-select d-inline-block w-auto me-4">
+                    <option value="">{{ _(' ') }}</option>
+                </select>
+
+                <label for="model-select" class="me-2">{{ _('型号') }}:</label>
+                <select id="model-select" name="model" class="form-select d-inline-block w-auto me-4">
+                    <option value="">{{ _(' ') }}</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <!-- 折线图 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">{{ _('一周PPM和DPMO趋势') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrapper" style="width: 800px; height: 320px;">
+                        <canvas id="trend-chart" width="800" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 良率 & 位置 -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">{{ _('各型号良率分布') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrapper" style="width: 400px; height: 320px;">
+                        <canvas id="yield-chart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 位置 TOP10 柱状图 -->
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">{{ _('位置TOP10') }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrapper" style="width: 400px; height: 320px;">
+                        <canvas id="location-chart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.register(ChartDataLabels);
+function renderTrendChart(trendData) {
+    const ctx = document.getElementById('trend-chart')?.getContext('2d');
+    if (!ctx) return;
+    if (window.trendChart) window.trendChart.destroy();
+
+    const labels = trendData?.timestamps || [];
+    const ppm   = trendData?.ppm   || [];
+    const dpmo  = trendData?.dpmo  || [];
+
+    window.trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: 'PPM',   data: ppm,   borderColor: 'blue', backgroundColor: 'rgba(0,0,255,0.1)', fill: false },
+                { label: 'DPMO',  data: dpmo,  borderColor: 'red',  backgroundColor: 'rgba(255,0,0,0.1)',  fill: false },
+                /* 目标线 */
+                { label: 'PPM 目标 (10000)', data: Array(labels.length).fill(10000),
+                  borderColor: 'rgba(54, 162, 235, 0.5)', borderDash: [5, 5], pointRadius: 0, fill: false },
+                { label: 'DPMO 目标 (1000)', data: Array(labels.length).fill(1000),
+                  borderColor: 'rgba(255, 99, 132, 0.5)', borderDash: [5, 5], pointRadius: 0, fill: false }
+            ]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                title:  { display: true, text: 'PPM / DPMO 趋势图' }
+            },
+            scales: {
+                x: { title: { display: true, text: '时间' } },
+                y: { beginAtZero: true, title: { display: true, text: '值' } }
+            }
+        }
+    });
+}
+
+function renderYieldChart(yieldData) {
+    const ctx = document.getElementById('yield-chart')?.getContext('2d');
+    if (!ctx) return;
+    if (window.yieldChart) window.yieldChart.destroy();
+
+    const valid = yieldData && yieldData.models && yieldData.models.length;
+    const labels = valid ? yieldData.models : ['{{ _("暂无数据") }}'];
+    const yieldDataSet = valid ? yieldData.yield_rate || [] : [0];
+    const fpyDataSet   = valid ? yieldData.fpy_rate   || [] : [0];
+
+    window.yieldChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                { label: '良率 %', data: yieldDataSet, backgroundColor: 'rgba(54,162,235,0.7)' },
+                { label: '直通率 %', data: fpyDataSet, backgroundColor: 'rgba(255,206,86,0.7)' }
+            ]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            plugins: {
+                    title: {
+                        display: true,
+                        text: '良率与直通率',
+                        align: 'center'
+                    },
+                    datalabels: {
+                        color: '#000',
+                        anchor: 'end',
+                        align: 'start',
+                        offset: -6,
+                        font: { weight: 'bold', size: 11 }
+                    }
+                },
+
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+}
+
+function renderLocationChart(locationData) {
+    const ctx = document.getElementById('location-chart')?.getContext('2d');
+    if (!ctx) return;
+    if (window.locationChart) window.locationChart.destroy();
+
+    const valid = locationData && locationData.labels && locationData.labels.length;
+    const labels = valid ? locationData.labels : ['{{ _("暂无数据") }}'];
+    const counts = valid ? locationData.counts : [0];
+
+    window.locationChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: '{{ _("误判次数") }}',
+                data: counts,
+                backgroundColor: 'rgba(153,102,255,0.6)'
+            }]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            indexAxis: 'x',
+            plugins: {
+                    legend: { display: false },
+                    tooltip: { mode: 'index', intersect: false },
+                    title: {
+                        display: true,
+                        text: '{{ _("位置TOP10") }}',
+                        align: 'center'
+                    },
+                    datalabels: {
+                              color: '#000',
+                              anchor: 'center',   // 垂直 & 水平都居中
+                              align: 'center',    // 保持居中
+                              font: { weight: 'bold', size: 11 }
+                            }
+                        },
+
+            scales: {
+                x: { beginAtZero: true, title: { display: true, text: '{{ _("位置") }}' } },
+                y: { beginAtZero: true, title: { display: true, text: '{{ _("数量") }}' } }
+            }
+        }
+    });
+}
+
+function loadLineOptions() {
+    fetch('/api/dashboard/options')
+        .then(r => r.json())
+        .then(d => {
+            const sel = document.getElementById('line-select');
+            sel.innerHTML = '<option value="">{{ _(" ") }}</option>';
+            d.lines.forEach(l => sel.innerHTML += `<option value="${l}">${l}</option>`);
+        });
+}
+
+function loadModelOptions(line) {
+    const url = line ? `/api/dashboard/models_by_line?line=${encodeURIComponent(line)}` : '/api/dashboard/models_by_line';
+    fetch(url)
+        .then(r => r.json())
+        .then(d => {
+            const sel = document.getElementById('model-select');
+            sel.innerHTML = '<option value="">{{ _(" ") }}</option>';
+            d.models.forEach(m => sel.innerHTML += `<option value="${m}">${m}</option>`);
+        });
+}
+
+function loadDashboardData() {
+    const line  = document.getElementById('line-select').value;
+    const model = document.getElementById('model-select').value;
+    if (!line || !model) return;
+
+    fetch(`/api/dashboard/data?line=${encodeURIComponent(line)}&model=${encodeURIComponent(model)}`)
+        .then(r => r.json())
+        .then(d => {
+            renderTrendChart(d.trend);
+            renderYieldChart(d.yield);
+            renderLocationChart(d.locationData);
+        })
+        .catch(console.error);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadLineOptions();
+    loadModelOptions('');
+
+    document.getElementById('line-select').addEventListener('change', e => {
+        loadModelOptions(e.target.value);
+        loadDashboardData();
+    });
+    document.getElementById('model-select').addEventListener('change', loadDashboardData);
+
+    setTimeout(loadDashboardData, 200);
+});
+</script>
+{% endblock %}

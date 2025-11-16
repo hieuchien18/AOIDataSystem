@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block page_title %}添加用户{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">添加用户</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('create_user') }}">
+                <div class="row mb-3">
+                    <label for="username" class="col-sm-2 col-form-label">用户名</label>
+                    <div class="col-sm-10">
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <label for="password" class="col-sm-2 col-form-label">密码</label>
+                    <div class="col-sm-10">
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-2">角色</div>
+                    <div class="col-sm-10">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_admin" name="is_admin">
+                            <label class="form-check-label" for="is_admin">
+                                管理员
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-2">权限</div>
+                    <div class="col-sm-10">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="a_logimage" name="a_logimage">
+                            <label class="form-check-label" for="a_logimage">
+                                AOI查询
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="b_logimage" name="b_logimage">
+                            <label class="form-check-label" for="b_logimage">
+                                XRAY查询
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="c_logimage" name="c_logimage">
+                            <label class="form-check-label" for="c_logimage">
+                                高清图查询
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="d_logimage" name="d_logimage">
+                            <label class="form-check-label" for="d_logimage">
+                                维修查询
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-10 offset-sm-2">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <a href="{{ url_for('admin_users') }}" class="btn btn-secondary ms-2">取消</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %} 

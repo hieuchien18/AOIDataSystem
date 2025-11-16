@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ _('高清图查询') }}{% endblock %}
+
+{% block content %}
+<div class="query-container">
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">{{ _('查询条件') }}</h5>
+        </div>
+        <div class="card-body">
+            <form id="queryForm" method="post" action="{{ url_for('query_c') }}">
+                <input type="hidden" name="query_type" value="{{ query_type }}">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="type" class="form-label">{{ _('类型') }}</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="">{{ _('全部') }}</option>
+                            <option value="log" {% if params.get('type') == 'log' %}selected{% endif %}>Log</option>
+                            <option value="image" {% if params.get('type') == 'image' %}selected{% endif %}>Image</option>
+                            <option value="bigimage" {% if params.get('type') == 'bigimage' %}selected{% endif %}>bigimage</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label for="line" class="form-label">{{ _('产线') }}</label>
+                        <input type="text" class="form-control" id="line" name="line" value="{% if params.get('line') and params.get('line') != 'None' %}{{ params.get('line') }}{% endif %}">
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label for="barcode" class="form-label">{{ _('条码') }}</label>
+                        <input type="text" class="form-control" id="barcode" name="barcode" value="{% if params.get('barcode') and params.get('barcode') != 'None' %}{{ params.get('barcode') }}{% endif %}">
+                    </div>
+
+
+                    <div class="col-md-3 mb-3">
+                        <label for="station" class="form-label">{{ _('工站') }}</label>
+                        <input type="text" class="form-control" id="station" name="station" value="{% if params.get('station') and params.get('station') != 'None' %}{{ params.get('station') }}{% endif %}">
+                    </div>
+
+
+                    <div class="col-md-3 mb-3">
+                        <label for="location" class="form-label">{{ _('位置') }}</label>
+                        <input type="text" class="form-control" id="location" name="location" value="{% if params.get('location') and params.get('location') != 'None' %}{{ params.get('location') }}{% endif %}">
+                    </div>
+
+
+                    <div class="col-md-3 mb-3">
+                        <label for="model" class="form-label">{{ _('型号') }}</label>
+                        <input type="text" class="form-control" id="model" name="model" value="{% if params.get('model') and params.get('model') != 'None' %}{{ params.get('model') }}{% endif %}">
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label for="start_date" class="form-label">{{ _('开始日期') }}</label>
+                        <input type="text" class="form-control date-picker" id="start_date" name="start_date" value="{% if params.get('start_date') and params.get('start_date') != 'None' %}{{ params.get('start_date') }}{% endif %}">
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label for="end_date" class="form-label">{{ _('结束日期') }}</label>
+                        <input type="text" class="form-control date-picker" id="end_date" name="end_date" value="{% if params.get('end_date') and params.get('end_date') != 'None' %}{{ params.get('end_date') }}{% endif %}">
+                    </div>
+
+                    <div class="col-md-3 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="bi bi-search"></i> {{ _('查询') }}
+                        </button>
+                        <button type="button" id="resetBtn" class="btn btn-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> {{ _('重置') }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+            <h5 class="mb-0">{{ _('查询结果') }}</h5>
+            <div class="d-flex">
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('add_record') }}" class="btn btn-sm btn-outline-primary me-2">
+                    <i class="bi bi-plus-circle"></i> {{ _('添加记录') }}
+                </a>
+                {% endif %}
+                <div class="dropdown me-2">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="columnToggleBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-columns"></i> {{ _('显示/隐藏列') }}
+                    </button>
+                    <ul class="dropdown-menu column-toggle-menu" aria-labelledby="columnToggleBtn">
+                        <li><a class="dropdown-item" href="#" data-col="type"><input type="checkbox" checked> {{ _('类型') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="line"><input type="checkbox" checked> {{ _('产线') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="station"><input type="checkbox" checked> {{ _('工站') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="model"><input type="checkbox" checked> {{ _('型号') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="attack_time"><input type="checkbox" checked> {{ _('时间') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="image_path"><input type="checkbox" checked> {{ _('图片路径') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="barcode"><input type="checkbox" checked> {{ _('条码') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="board_id"><input type="checkbox" checked> {{ _('板号') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="location"><input type="checkbox" checked> {{ _('位置') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="status"><input type="checkbox" checked> {{ _('状态') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="error_type"><input type="checkbox" checked> {{ _('错误类型') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="yield_stats"><input type="checkbox"> {{ _('良率统计') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="create_info"><input type="checkbox"> {{ _('创建信息') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="update_info"><input type="checkbox"> {{ _('更新信息') }}</a></li>
+                        <li><a class="dropdown-item" href="#" data-col="remark"><input type="checkbox"> {{ _('备注') }}</a></li>
+                    </ul>
+                </div>
+                <button class="btn btn-sm btn-outline-success" id="exportBtn">
+                    <i class="bi bi-download"></i> {{ _('导出Excel') }}
+                </button>
+            </div>
+        </div>
+        <div class="card-body table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th class="col-type">{{ _('类型') }}</th>
+                        <th class="col-line">{{ _('产线') }}</th>
+                        <th class="col-station">{{ _('工站') }}</th>
+                        <th class="col-model">{{ _('型号') }}</th>
+                        <th class="col-attack_time">{{ _('时间') }}</th>
+                        <th class="col-image_path">{{ _('图片') }}</th>
+                        <th class="col-barcode">{{ _('条码') }}</th>
+                        <th class="col-board_id">{{ _('板号') }}</th>
+                        <th class="col-location">{{ _('位置') }}</th>
+                        <th class="col-status">{{ _('状态') }}</th>
+                        <th class="col-error_type">{{ _('错误类型') }}</th>
+                        <th class="col-yield_stats">{{ _('良率统计') }}</th>
+                        <th class="col-create_info">{{ _('创建信息') }}</th>
+                        <th class="col-update_info">{{ _('更新信息') }}</th>
+                        <th class="col-remark">{{ _('备注') }}</th>
+                        <th>{{ _('操作') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in results %}
+                    <tr>
+                        <td class="col-type">{{ item.type }}</td>
+                        <td class="col-line">{{ item.line }}</td>
+                        <td class="col-station">{{ item.station }}</td>
+                        <td class="col-model">{{ item.model }}</td>
+                        <td class="col-attack_time">{{ item.attack_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td class="col-image_path">
+                            {% if item.image_path %}
+                            <a href="#" class="view-image" data-image-path="{{ item.image_path }}" data-bs-toggle="modal" data-bs-target="#imageModal">
+                                <img src="{{ url_for('serve_thumbnail', image_path=item.image_path) }}" class="thumbnail" alt="缩略图">
+                            </a>
+                            {% else %}
+                                无图片
+                            {% endif %}
+
+                        </td>
+                        <td class="col-barcode">{{ item.barcode }}</td>
+                        <td class="col-board_id">{{ item.board_id }}</td>
+                        <td class="col-location">
+                            {% if item.location %}
+                                {% set locations = item.location.split(',') %}
+                                {% for loc in locations %}
+                                    <span class="badge bg-secondary me-1">{{ loc.strip() }}</span>
+                                {% endfor %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="col-status">{{ item.status }}</td>
+                        <td class="col-error_type">{{ item.error_type }}</td>
+                        <td class="col-yield_stats">
+                            <div><small>{{ _('总数') }}: {{ item.total }}</small></div>
+                            <div><small>{{ _('良品') }}: {{ item.good }}</small></div>
+                            <div><small>{{ _('不良') }}: {{ item.fail }}</small></div>
+                            <div><small>{{ _('返修') }}: {{ item.rpass }}</small></div>
+                            <div><small>{{ _('良率') }}: {{ "%.2f"|format(item.yield_rate|float) }}%</small></div>
+                            <div><small>{{ _('首次良率') }}: {{ "%.2f"|format(item.fpy_rate|float) }}%</small></div>
+                            <div><small>{{ _('PPM') }}: {{ item.ppm }}</small></div>
+                            <div><small>{{ _('DPMO') }}: {{ item.dpmo }}</small></div>
+                        </td>
+                        <td class="col-create_info">
+                            <div><small>{{ item.create_time.strftime('%Y-%m-%d %H:%M:%S') }}</small></div>
+                            <div><small>{{ item.create_by }}</small></div>
+                        </td>
+                        <td class="col-update_info">
+                            <div><small>{{ item.update_time.strftime('%Y-%m-%d %H:%M:%S') if item.update_time else '' }}</small></div>
+                            <div><small>{{ item.update_by }}</small></div>
+                        </td>
+                        <td class="col-remark">{{ item.remark }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+
+                                {% if item.image_path %}
+                                <a href="{{ url_for('download_image', image_path=item.image_path) }}" class="btn btn-outline-primary" title="{{ _('下载') }}">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                {% endif %}
+                                {% if current_user.is_admin %}
+                                <a href="{{ url_for('edit_record', table_name=item.__tablename__, id=item.id) }}" class="btn btn-outline-primary me-1" title="{{ _('编辑') }}">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button class="btn btn-outline-danger delete-btn" data-id="{{ item.id }}" data-table="{{ item.__tablename__ }}" title="{{ _('删除') }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="16" class="text-center">{{ _('没有找到符合条件的记录') }}</td>
+
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+            {% if paginator %}
+            <div class="card-footer">
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        {% if paginator.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('query_c', page=paginator.prev_num, **params) }}">{{ _('上一页') }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#">{{ _('上一页') }}</a>
+                        </li>
+                        {% endif %}
+
+                        {% for page_num in paginator.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+                            {% if page_num %}
+                                {% if page_num == paginator.page %}
+                                <li class="page-item active">
+                                    <a class="page-link" href="#">{{ page_num }}</a>
+                                </li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('query_c', page=page_num, **params) }}">{{ page_num }}</a>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <a class="page-link" href="#">...</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if paginator.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('query_c', page=paginator.next_num, **params) }}">{{ _('下一页') }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#">{{ _('下一页') }}</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 初始化日期选择器
+    //flatpickr('.date-picker', {
+    //    dateFormat: 'Y-m-d',
+    //    locale: 'zh'
+    //});
+
+    flatpickr('.date-picker', {
+        dateFormat: 'Y-m-d H:i:S',   // 日期 + 时分秒
+        enableTime: true,
+        time_24hr: true,
+        locale: '{{ current_locale }}'
+    });
+
+    // 重置按钮
+    document.getElementById('resetBtn').addEventListener('click', function() {
+        document.querySelectorAll('#queryForm input[type="text"]').forEach(input => {
+            input.value = '';
+        });
+    });
+    
+    // 显示/隐藏列
+    document.querySelectorAll('.column-toggle-menu a').forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            const checkbox = this.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            
+            const column = this.getAttribute('data-col');
+            const elements = document.querySelectorAll('.col-' + column);
+            
+            elements.forEach(el => {
+                if (checkbox.checked) {
+                    el.style.display = '';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        });
+    });
+    
+    // 初始隐藏某些列
+    document.querySelectorAll('.column-toggle-menu a').forEach(item => {
+        const checkbox = item.querySelector('input[type="checkbox"]');
+        if (!checkbox.checked) {
+            const column = item.getAttribute('data-col');
+            const elements = document.querySelectorAll('.col-' + column);
+            elements.forEach(el => {
+                el.style.display = 'none';
+            });
+        }
+    });
+    
+    // 图片查看
+    document.querySelectorAll('.view-image').forEach(item => {
+        item.addEventListener('click', function() {
+            // 获取图片路径并确保使用正斜杠
+            let imagePath = this.getAttribute('data-image-path');
+            // 替换所有反斜杠为正斜杠
+            imagePath = imagePath.replace(/\\/g, '/');
+            
+            document.getElementById('modalImage').src = "{{ url_for('view_image', image_path='') }}" + imagePath;
+            document.getElementById('downloadImageLink').href = "{{ url_for('download_image', image_path='') }}" + imagePath;
+            
+            console.log("设置模态框图片路径:", "{{ url_for('view_image', image_path='') }}" + imagePath);
+            console.log("设置下载链接:", "{{ url_for('download_image', image_path='') }}" + imagePath);
+        });
+    });
+    
+    // 导出Excel
+    document.getElementById('exportBtn').addEventListener('click', function() {
+        // 获取表格数据
+        const table = document.querySelector('table');
+        let csv = [];
+        let rows = table.querySelectorAll('tr');
+        
+        for (let i = 0; i < rows.length; i++) {
+            let row = [], cols = rows[i].querySelectorAll('td, th');
+            
+            for (let j = 0; j < cols.length - 1; j++) {
+                // 跳过隐藏的列和操作列
+                if (cols[j].style.display !== 'none') {
+                    let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, ' ').replace(/"/g, '""');
+                    row.push('"' + data + '"');
+                }
+            }
+            
+            csv.push(row.join(','));
+        }
+        
+        // 下载CSV文件
+        let csvFile = new Blob([csv.join('\n')], {type: 'text/csv'});
+        let downloadLink = document.createElement('a');
+        downloadLink.download = 'smt_query_export_' + new Date().toISOString().slice(0, 10) + '.csv';
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.style.display = 'none';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+    });
+    
+    // 删除记录按钮 - 添加防重复点击机制
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            // 防止重复点击
+            if (this.disabled) {
+                e.preventDefault();
+                return;
+            }
+            
+            const id = this.getAttribute('data-id');
+            const table = this.getAttribute('data-table');
+            
+            if (confirm('{{ _("确定要删除此记录吗？") }}')) {
+                // 禁用按钮，防止重复点击
+                this.disabled = true;
+                this.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+                
+                // 发送删除请求
+                fetch(`/api/delete/${table}/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // 删除成功，显示成功消息并刷新页面
+                        alert('{{ _("删除成功") }}');
+                        window.location.reload();
+                    } else {
+                        // 删除失败，恢复按钮状态
+                        this.disabled = false;
+                        this.innerHTML = '<i class="bi bi-trash"></i>';
+                        alert('{{ _("删除失败") }}: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    // 发生错误，恢复按钮状态
+                    this.disabled = false;
+                    this.innerHTML = '<i class="bi bi-trash"></i>';
+                    alert('{{ _("删除请求发生错误") }}');
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 
